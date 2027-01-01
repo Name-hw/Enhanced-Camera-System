@@ -36,13 +36,8 @@ function ECS:MouseLock(Status) --To toggle moving-camera-without-right-clicking 
 end
 
 function ECS:Alignment(Status) --To toggle character alignment to the camera
-
-	local Character = Player.Character
-	local Humanoid = Character:WaitForChild("Humanoid")
-
-	Humanoid.AutoRotate = not Status
 	isAligned = Status
-
+	Player:SetAttribute("isShiftLocked", Status) -- 회전은 wallstick이 처리
 end
 
 function ECS:CameraMode(Mode) --To toggle different camera modes
@@ -113,45 +108,18 @@ function ECS:CameraMode(Mode) --To toggle different camera modes
 
 end
 
---- RaycastParams ---
-
-local Params = RaycastParams.new()
-Params.FilterType = Enum.RaycastFilterType.Blacklist
-
---- RenderStep ---
-
-RunService.RenderStepped:Connect(function()
-
-	if isSteppedIn == true then --To achieve moving-camera-without-right-clicking mode 			
-		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter			
+function ECS.Enable()
+	local function onCharacterAdded(character)
+		local Humanoid = character:WaitForChild("Humanoid")
+		Humanoid.CameraOffset = Vector3.new(2, 1, 0)
+		ECS:Alignment(true)
+		ECS:MouseLock(true)
 	end
 
-	if isAligned == true then --To achieve character alignment to the camera & camera offset obstruction detection
-		
-		local Character = Player.Character
-		local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
-		local Head = Character:WaitForChild("Head")
-			
-		Params.FilterDescendantsInstances = {Character} --Add the instances that you would like to ignore detection
-
-		local Result = workspace:Raycast(Head.Position, CurrentCamera.CFrame.Position - Head.Position, Params)
-
-		if Result ~= nil then
-
-			---Credit to Arbeiters for below collision calculation method
-			local ObstructionDisplacement = (Result.Position - Head.Position)
-			local ObstructionPosition = Head.Position + (ObstructionDisplacement.Unit * (ObstructionDisplacement.Magnitude - 1))
-			local x,y,z,r00,r01,r02,r10,r11,r12,r20,r21,r22 = CurrentCamera.CFrame:components()
-
-			CurrentCamera.CFrame = CFrame.new(ObstructionPosition.x, ObstructionPosition.y, ObstructionPosition.z , r00, r01, r02, r10, r11, r12, r20, r21, r22)
-
-		end
-
-		local rx, ry, rz = CurrentCamera.CFrame:ToOrientation()
-		HumanoidRootPart.CFrame = CFrame.new(HumanoidRootPart.CFrame.Position) * CFrame.fromOrientation(0, ry, 0)
-
+	Player.CharacterAdded:Connect(onCharacterAdded)
+	if Player.Character then
+		onCharacterAdded(Player.Character)
 	end
-
-end)
+end
 
 return ECS
